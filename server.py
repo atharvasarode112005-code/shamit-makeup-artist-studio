@@ -68,7 +68,10 @@ class HybridRow(dict):
 
 
 def _pg_row_factory(cursor):
-    names = [column.name for column in cursor.description]
+    # PostgreSQL DDL/INSERT statements may have no result description.
+    # Keep a harmless row factory for those statements; SELECT rows retain mapping access.
+    description = cursor.description
+    names = [column.name for column in description] if description is not None else []
     return lambda values: HybridRow(names, values)
 
 
