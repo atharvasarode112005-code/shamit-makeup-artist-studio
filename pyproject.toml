@@ -1,2 +1,12 @@
+[project]
+name = "shamit-makeup-artist-studio"
+version = "1.0.0"
+requires-python = ">=3.10"
+dependencies = [
+    "Flask>=3.0,<4",
+    "psycopg[binary]>=3.2,<4",
+    "vercel>=0.4,<1",
+]
+
 [tool.vercel]
 entrypoint = "vercel_app:app"
