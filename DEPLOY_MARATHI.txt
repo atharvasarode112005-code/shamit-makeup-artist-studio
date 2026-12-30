@@ -1,0 +1,23 @@
+SHAMIT MAKEUP ARTIST STUDIO — DEPLOY मार्गदर्शक
+
+1) ZIP extract करा.
+2) ZIP मधील shamit-makeup-artist-studio folder मधील सर्व files आणि folders नवीन GitHub repository च्या ROOT मध्ये upload करा. files दुसऱ्या nested folder मध्ये ठेवू नका.
+3) Vercel → Add New → Project → तो GitHub repository Import करा.
+4) Vercel Project → Settings → Environment Variables मध्ये खालील variables जोडा:
+   DATABASE_URL = Neon मधील योग्य branch/database चा PostgreSQL pooled connection string
+   SESSION_SECRET = किमान 32 characters असलेला नवा random secret
+   COOKIE_SECURE = 1
+   BLOB_READ_WRITE_TOKEN = Vercel Blob store जोडल्यावर मिळणारा token (Admin मधून नवीन फोटो/video upload करायचे असतील तेव्हाच आवश्यक)
+5) DATABASE_URL आणि SESSION_SECRET हे secrets आहेत. ते GitHub मध्ये किंवा कोणत्याही सार्वजनिक ठिकाणी टाकू नका.
+6) Environment variables Save केल्यानंतर Vercel वर Redeploy करा.
+7) Deploy नंतर खालील URLs तपासा:
+   /                  Homepage
+   /robots.txt        Robots file
+   /api/health        Database health check
+   /api/state         Public studio data
+
+महत्त्वाचे:
+- जुन्या वेबसाइटचे उपलब्ध मूळ फोटो, लोगो आणि profile photo या ZIP मध्ये समाविष्ट आहेत.
+- कोणताही admin default password ZIP मध्ये ठेवलेला नाही. पहिला admin account तयार करण्यासाठी README मधील reset_admin_password.py सूचना वापरा.
+- नवीन GitHub/Vercel project ला credentials आपोआप मिळत नाहीत; Environment Variables एकदाच सेट करावे लागतात.
+- नवीन Admin uploads साठी Vercel Blob आवश्यक आहे. ZIP मधील मूळ फोटो static assets म्हणून थेट deploy होतात.
