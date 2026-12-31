@@ -3,7 +3,11 @@
   'use strict';
 
   const PAGE_SIZE = 8;
-  const state = { db: null, authenticated: false, route: '/', theme: localStorage.getItem('mas_theme') || 'light', mobileNav: false, adminSidebar: false, workFilter: 'all', reviewRating: 5, pagination: {}, lightboxItems: [], lightboxIndex: 0, blobUrls: new Map(), pendingUploads: [] };
+  // Private browsing and restrictive mobile browsers can block localStorage.
+  // Never let a storage exception prevent the studio from starting.
+  const safeStorageGet = (key, fallback = null) => { try { return window.localStorage.getItem(key) ?? fallback; } catch (_) { return fallback; } };
+  const safeStorageSet = (key, value) => { try { window.localStorage.setItem(key, value); } catch (_) { /* Storage is optional. */ } };
+  const state = { db: null, authenticated: false, route: '/', theme: safeStorageGet('mas_theme', 'light') || 'light', mobileNav: false, adminSidebar: false, workFilter: 'all', reviewRating: 5, pagination: {}, lightboxItems: [], lightboxIndex: 0, blobUrls: new Map(), pendingUploads: [] };
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`);
@@ -91,7 +95,7 @@
     const el = document.createElement('div'); el.className = `toast ${type === 'error' ? 'error' : ''}`; el.textContent = message; region.appendChild(el);
     setTimeout(() => el.remove(), 3600);
   }
-  function setTheme() { document.documentElement.dataset.theme = state.theme; localStorage.setItem('mas_theme', state.theme); }
+  function setTheme() { document.documentElement.dataset.theme = state.theme; safeStorageSet('mas_theme', state.theme); }
   function themeButton() { return `<button class="icon-btn" type="button" data-action="toggle-theme" aria-label="Switch colour theme" title="Switch colour theme">${state.theme === 'dark' ? '☼' : '☾'}</button>`; }
   function adminIcon() { return `<a class="admin-shortcut" href="/admin/login" data-link aria-label="Admin login" title="Admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 19 6v5c0 4.6-2.7 8-7 10-4.3-2-7-5.4-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></a>`; }
   function brandMarkup() { const key=settings().logo?.fileKey; return `<a href="/" data-link class="wordmark"><span class="brand-mark">${key?`<img data-brand-logo="${esc(key)}" alt="Shamit Makeup Artist logo">`:'S'}</span><span class="wordmark-text"><strong>Shamit</strong><small>MAKEUP ARTIST</small></span></a>`; }
