@@ -68,7 +68,10 @@ class HybridRow(dict):
 
 
 def _pg_row_factory(cursor):
-    names = [column.name for column in cursor.description]
+    # DDL and other commands (CREATE TABLE, CREATE INDEX, etc.) do not
+    # produce a result set, so psycopg exposes cursor.description as None.
+    description = cursor.description
+    names = [column.name for column in description] if description is not None else []
     return lambda values: HybridRow(names, values)
 
 
