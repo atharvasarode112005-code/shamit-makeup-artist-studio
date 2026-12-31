@@ -5,14 +5,14 @@
   const PAGE_SIZE = 8;
   // Private browsing and restrictive mobile browsers can block localStorage.
   // Never let a storage exception prevent the studio from starting.
-  const safeStorageGet = (key, fallback = null) => { try { return window.localStorage.getItem(key) ?? fallback; } catch (_) { return fallback; } };
+  const safeStorageGet = (key, fallback = null) => { try { return (window.localStorage.getItem(key) != null ? window.localStorage.getItem(key) : fallback); } catch (_) { return fallback; } };
   const safeStorageSet = (key, value) => { try { window.localStorage.setItem(key, value); } catch (_) { /* Storage is optional. */ } };
   const state = { db: null, authenticated: false, route: '/', theme: safeStorageGet('mas_theme', 'light') || 'light', mobileNav: false, adminSidebar: false, workFilter: 'all', reviewRating: 5, pagination: {}, lightboxItems: [], lightboxIndex: 0, blobUrls: new Map(), pendingUploads: [] };
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`);
   const nowISO = () => new Date().toISOString();
-  const esc = (v = '') => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const esc = (v = '') => String(v != null ? v : '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const has = v => v !== null && v !== undefined && String(v).trim() !== '';
   const num = n => String(n).padStart(2, '0');
   const niceDate = v => { if (!v) return ''; const d = new Date(v); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); };
@@ -23,7 +23,7 @@
   const categoryRows = () => [...state.db.gallery_categories].sort((a,b) => a.display_order - b.display_order || a.name.localeCompare(b.name));
   const galleryRows = () => [...state.db.gallery].sort((a,b) => a.display_order - b.display_order || a.created_at.localeCompare(b.created_at));
   const reviewRows = () => [...state.db.reviews].sort((a,b) => new Date(b.review_date) - new Date(a.review_date));
-  const categoryName = id => state.db.gallery_categories.find(c => c.id === id)?.name || 'Uncategorised';
+  const categoryName = id => (state.db.gallery_categories.find(c => c.id === id) || {}).name || 'Uncategorised';
   const instagramHandle = value => { try { const path = new URL(value).pathname.replace(/\/$/, ''); return path ? `@${path.split('/').filter(Boolean).pop()}` : 'Instagram profile'; } catch (_) { return value || 'Instagram profile'; } };
 
   const defaultState = () => {
@@ -56,14 +56,14 @@
   }
   async function loadState() {
     const app = $('#app');
-    const showBoot = message => { const p = app?.querySelector('.boot-screen p'); if (p) p.textContent = message; };
+    const showBoot = message => { const p = app && app.querySelector('.boot-screen p'); if (p) p.textContent = message; };
     showBoot('Connecting to Shamit’s studio…');
     const me = await api('/api/auth/me');
     state.authenticated = !!me.authenticated;
     showBoot('Loading studio information…');
     state.db = await api(state.authenticated ? '/api/admin/state' : '/api/state');
     if (!state.db || typeof state.db !== 'object') throw new Error('The studio server returned an invalid response.');
-    if (!state.db.business_settings?.length) state.db.business_settings = defaultState().business_settings;
+    if (!(state.db.business_settings && state.db.business_settings.length)) state.db.business_settings = defaultState().business_settings;
     for (const key of ['business_settings','services','gallery_categories','gallery','reviews']) {
       if (!Array.isArray(state.db[key])) state.db[key] = [];
     }
@@ -104,7 +104,7 @@
   function setTheme() { document.documentElement.dataset.theme = state.theme; safeStorageSet('mas_theme', state.theme); }
   function themeButton() { return `<button class="icon-btn" type="button" data-action="toggle-theme" aria-label="Switch colour theme" title="Switch colour theme">${state.theme === 'dark' ? '☼' : '☾'}</button>`; }
   function adminIcon() { return `<a class="admin-shortcut" href="/admin/login" data-link aria-label="Admin login" title="Admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3 19 6v5c0 4.6-2.7 8-7 10-4.3-2-7-5.4-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></a>`; }
-  function brandMarkup() { const key=settings().logo?.fileKey; return `<a href="/" data-link class="wordmark"><span class="brand-mark">${key?`<img data-brand-logo="${esc(key)}" alt="Shamit Makeup Artist logo">`:'S'}</span><span class="wordmark-text"><strong>Shamit</strong><small>MAKEUP ARTIST</small></span></a>`; }
+  function brandMarkup() { const key=(settings().logo && settings().logo.fileKey); return `<a href="/" data-link class="wordmark"><span class="brand-mark">${key?`<img data-brand-logo="${esc(key)}" alt="Shamit Makeup Artist logo">`:'S'}</span><span class="wordmark-text"><strong>Shamit</strong><small>MAKEUP ARTIST</small></span></a>`; }
   function hydrateBrandLogos() { $$('[data-brand-logo]').forEach(async img => { const url=await fileURL(img.dataset.brandLogo); if(url) img.src=url; }); }
 
   function publicHeader() {
@@ -127,7 +127,7 @@
   }
   function activeServices() { return serviceRows().filter(x => x.is_active); }
   function homePage() {
-    const s = settings(); const name = s.name || 'Your Name Here'; const photo = s.profile_photo?.fileKey;
+    const s = settings(); const name = s.name || 'Your Name Here'; const photo = (s.profile_photo && s.profile_photo.fileKey);
     // Render the seeded portrait directly in the HTML. Do not depend on a later async
     // hydration step to replace the placeholder: this avoids a visible placeholder
     // flashing/overlapping the top edge of the portrait on slower browser loads.
@@ -146,7 +146,7 @@
     return `<main class="container"><section class="inner-hero"><div class="eyebrow">Thoughtfully created for you</div><h1 class="page-title">Our Services</h1><p class="lead">Looks for celebrations, milestones and everything in between.</p></section><div class="ledger service-ledger">${rows || '<div class="empty-state"><h3>No services to display yet</h3><p>Services will appear here once they are added to the studio.</p></div>'}</div><div class="scroll-contact">SCROLL DOWN FOR CONTACT DETAILS<span>⌄</span></div></main>`;
   }
   function galleryCard(item) {
-    const src = item.media?.fileKey;
+    const src = (item.media && item.media.fileKey);
     if (src) fileURL(src).then(url => { const el = document.querySelector(`[data-media-key="${CSS.escape(src)}"]`); if (el && url && !el.src) el.src = url; });
     const media = item.media_type === 'Video'
       ? `<video data-media-key="${esc(src)}" muted playsinline preload="metadata"></video><span class="video-play">▶</span>`
@@ -160,8 +160,8 @@
   }
   function reviewCard(r) {
     const initial = esc((r.name || '?').trim().charAt(0).toUpperCase());
-    const avatar = r.photo?.fileKey ? `<span class="avatar"><img data-review-photo="${esc(r.photo.fileKey)}" alt="${esc(r.name)}"></span>` : `<span class="avatar">${initial}</span>`;
-    if (r.photo?.fileKey) fileURL(r.photo.fileKey).then(url => { const im = document.querySelector(`[data-review-photo="${CSS.escape(r.photo.fileKey)}"]`); if (im && url) im.src = url; });
+    const avatar = (r.photo && r.photo.fileKey) ? `<span class="avatar"><img data-review-photo="${esc(r.photo.fileKey)}" alt="${esc(r.name)}"></span>` : `<span class="avatar">${initial}</span>`;
+    if ((r.photo && r.photo.fileKey)) fileURL(r.photo.fileKey).then(url => { const im = document.querySelector(`[data-review-photo="${CSS.escape(r.photo.fileKey)}"]`); if (im && url) im.src = url; });
     return `<article class="review-card"><div class="stars" aria-label="${r.rating} out of 5 stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</div><p class="review-feedback">“${esc(r.feedback)}”</p><div class="review-author">${avatar}<div><strong>${esc(r.name)}</strong><small>${esc(niceDate(r.review_date))}</small></div></div></article>`;
   }
   function reviewsPage() {
@@ -221,10 +221,10 @@
   }
   function settingsPage() {
     const s = settings();
-    const profilePreview = s.profile_photo?.fileKey ? `<div class="upload-preview" id="profile-preview"><span>Current profile photo</span><img id="profile-current" alt="Current profile photo"></div>` : '<div class="field-hint">No profile photo uploaded yet.</div>';
-    const logoPreview = s.logo?.fileKey ? `<div class="upload-preview" id="logo-preview"><span>Current logo</span><img id="logo-current" alt="Current logo"></div>` : '<div class="field-hint">No logo uploaded yet.</div>';
+    const profilePreview = (s.profile_photo && s.profile_photo.fileKey) ? `<div class="upload-preview" id="profile-preview"><span>Current profile photo</span><img id="profile-current" alt="Current profile photo"></div>` : '<div class="field-hint">No profile photo uploaded yet.</div>';
+    const logoPreview = (s.logo && s.logo.fileKey) ? `<div class="upload-preview" id="logo-preview"><span>Current logo</span><img id="logo-current" alt="Current logo"></div>` : '<div class="field-hint">No logo uploaded yet.</div>';
     const html = adminShell(`${adminHead('Business Settings','Keep your public studio details up to date.')} ${adminDemoBanner()}<form data-form="save-settings" class="settings-sections"><section class="settings-section"><h2>Profile</h2><div class="form-grid"><div class="field full"><label>Artist name</label><input name="name" required value="${esc(s.name)}" placeholder="Your Name Here"></div><div class="field full"><label>Introduction</label><textarea name="introduction" placeholder="Add a personal introduction…">${esc(s.introduction)}</textarea></div><div class="field"><label>Profile photo</label><input type="file" name="profile_photo" accept="image/jpeg,image/png,image/webp"><span class="field-hint">JPG, PNG or WEBP. Original quality is retained.</span>${profilePreview}</div><div class="field"><label>Logo</label><input type="file" name="logo" accept="image/jpeg,image/png,image/webp"><span class="field-hint">JPG, PNG or WEBP. Original quality is retained.</span>${logoPreview}</div><div class="field"><label><input type="checkbox" name="remove_profile_photo" style="width:auto;min-height:auto"> Remove current profile photo</label></div><div class="field"><label><input type="checkbox" name="remove_logo" style="width:auto;min-height:auto"> Remove current logo</label></div></div></section><section class="settings-section"><h2>Experience & Training</h2><div class="form-grid"><div class="field"><label>Experience</label><textarea name="experience">${esc(s.experience)}</textarea></div><div class="field"><label>Years of experience</label><input type="number" min="0" max="80" name="years_experience" value="${has(s.years_experience)?esc(s.years_experience):''}" placeholder="Optional"></div><div class="field"><label>Courses</label><textarea name="courses">${esc(s.courses)}</textarea></div><div class="field"><label>Academy</label><textarea name="academy">${esc(s.academy)}</textarea></div><div class="field full"><label>Qualifications</label><textarea name="qualifications">${esc(s.qualifications)}</textarea></div></div></section><section class="settings-section"><h2>Contact Details</h2><div class="form-grid"><div class="field"><label>Email</label><input type="email" name="email" value="${esc(s.email)}"></div><div class="field"><label>Phone</label><input name="phone" value="${esc(s.phone)}"></div><div class="field"><label>Instagram profile URL</label><input type="url" name="instagram" value="${esc(s.instagram)}" placeholder="https://instagram.com/…"></div><div class="field"><label>WhatsApp number</label><input name="whatsapp" value="${esc(s.whatsapp)}" placeholder="Country code + number"></div></div><p class="field-hint">WhatsApp buttons on the public site stay disabled until a number is added.</p></section><div class="form-actions"><button class="btn" type="submit">Save business settings</button></div></form>`);
-    setTimeout(async()=>{ const p=$('#profile-current'); const l=$('#logo-current'); if(p && s.profile_photo?.fileKey) p.src=await fileURL(s.profile_photo.fileKey); if(l && s.logo?.fileKey) l.src=await fileURL(s.logo.fileKey); },0);
+    setTimeout(async()=>{ const p=$('#profile-current'); const l=$('#logo-current'); if(p && (s.profile_photo && s.profile_photo.fileKey)) p.src=await fileURL(s.profile_photo.fileKey); if(l && (s.logo && s.logo.fileKey)) l.src=await fileURL(s.logo.fileKey); },0);
     return html;
   }
   function workAdminPage() {
@@ -233,14 +233,14 @@
     const cats=categoryRows();
     const cards=items.map((g,i)=>`<article class="gallery-admin-card"><div class="gallery-admin-media">${g.media_type==='Video'?`<video data-admin-video="${esc(g.id)}" muted preload="metadata"></video>`:`<img data-admin-image="${esc(g.id)}" alt="${esc(g.name)}">`}</div><div class="gallery-admin-body"><h3>${esc(g.name)}</h3><p>${esc(categoryName(g.category_id))} · ${g.media_type}</p><div class="gallery-admin-controls"><span class="badge ${g.is_published?'published':'unpublished'}">${g.is_published?'Published':'Hidden'}</span><div><button data-action="toggle-publish" data-id="${g.id}">${g.is_published?'Unpublish':'Publish'}</button><button data-action="move-gallery" data-id="${g.id}" data-dir="up" title="Move up">↑</button><button data-action="move-gallery" data-id="${g.id}" data-dir="down" title="Move down">↓</button><a href="/admin/work/${g.id}" data-link>Edit</a></div></div></div></article>`).join('');
     const html=adminShell(`${adminHead('Work / Portfolio','Upload, organise and publish your studio work.', '<button class="btn" data-action="upload-gallery">＋ Upload media</button>')} ${adminDemoBanner()}<div class="toolbar"><input class="search-input" type="search" placeholder="Search portfolio" data-search="/admin/work"><select data-change="work-category"><option value="all">All categories</option>${cats.map(c=>`<option value="${c.id}" ${filterCat===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><select data-change="work-published"><option value="all">All visibility</option><option value="published" ${pub==='published'?'selected':''}>Published</option><option value="hidden" ${pub==='hidden'?'selected':''}>Hidden</option></select></div>${items.length?`<section class="gallery-admin-grid">${cards}</section>`:'<div class="admin-empty"><strong>No portfolio items yet</strong>Upload photos or videos to start building your gallery.</div>'}`);
-    setTimeout(async()=>{ for(const g of items){const el=document.querySelector(`[data-admin-${g.media_type==='Video'?'video':'image'}="${CSS.escape(g.id)}"]`); if(el && g.media?.fileKey) el.src=await fileURL(g.media.fileKey);} },0);
+    setTimeout(async()=>{ for(const g of items){const el=document.querySelector(`[data-admin-${g.media_type==='Video'?'video':'image'}="${CSS.escape(g.id)}"]`); if(el && (g.media && g.media.fileKey)) el.src=await fileURL(g.media.fileKey);} },0);
     return html;
   }
   function galleryRecord(id) {
     const g=state.db.gallery.find(x=>x.id===id); if(!g) return recordNotFound('Portfolio item');
     const cats=categoryRows();
     const html=adminShell(`${adminHead('Portfolio item','Preview and manage this work.',`<button class="btn secondary" data-action="toggle-publish" data-id="${g.id}">${g.is_published?'Unpublish':'Publish'}</button><button class="btn danger" data-action="delete-gallery" data-id="${g.id}">Delete</button>`)} ${adminDemoBanner()}<section class="settings-section admin-record">${g.media_type==='Video'?`<video class="record-preview" id="gallery-record-preview" controls></video>`:`<img class="record-preview" id="gallery-record-preview" alt="${esc(g.name)}">`}<form data-form="save-gallery" data-id="${g.id}"><div class="form-grid"><div class="field full"><label>Title</label><input name="name" required value="${esc(g.name)}"></div><div class="field full"><label>Description</label><textarea name="description">${esc(g.description)}</textarea></div><div class="field"><label>Category</label><select name="category_id" required>${cats.map(c=>`<option value="${c.id}" ${c.id===g.category_id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div><div class="field"><label>Display order</label><input type="number" name="display_order" min="1" value="${g.display_order}" required></div><div class="field full"><label>Replace media (optional)</label><input type="file" name="media" accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,image/jpeg,image/png,image/webp,video/mp4,video/quicktime"></div><div class="field full"><label class="check-row"><input type="checkbox" name="is_published" ${g.is_published?'checked':''}> Published on public website</label></div></div><div class="form-actions"><a href="/admin/work" data-link class="btn ghost">Back to portfolio</a><button class="btn" type="submit">Save changes</button></div></form></section>`);
-    setTimeout(async()=>{const el=$('#gallery-record-preview'); if(el && g.media?.fileKey) el.src=await fileURL(g.media.fileKey);},0);
+    setTimeout(async()=>{const el=$('#gallery-record-preview'); if(el && (g.media && g.media.fileKey)) el.src=await fileURL(g.media.fileKey);},0);
     return html;
   }
   function reviewsAdminPage() {
@@ -251,8 +251,8 @@
   }
   function reviewRecord(id) {
     const r=state.db.reviews.find(x=>x.id===id); if(!r) return recordNotFound('Review');
-    const html=adminShell(`${adminHead('Review details','Review customer feedback and choose whether to publish it.',`<button class="btn danger" data-action="delete-review" data-id="${r.id}">Delete</button>`)} ${adminDemoBanner()}<section class="settings-section admin-record"><div class="eyebrow">${esc(r.status)} · ${esc(niceDate(r.review_date))}</div><h2 style="font:500 2.2rem var(--font-display)">${esc(r.name)}</h2><p class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</p><blockquote style="margin:10px 0 25px;font:400 1.5rem/1.35 var(--font-display)">“${esc(r.feedback)}”</blockquote>${r.photo?.fileKey?'<img id="review-record-photo" class="record-preview" alt="Customer review photo">':''}<form data-form="save-review" data-id="${r.id}"><div class="form-grid"><div class="field"><label>Customer name</label><input name="name" value="${esc(r.name)}" required></div><div class="field"><label>Rating</label><select name="rating">${[5,4,3,2,1].map(n=>`<option value="${n}" ${r.rating===n?'selected':''}>${n} / 5</option>`).join('')}</select></div><div class="field full"><label>Feedback</label><textarea name="feedback" required>${esc(r.feedback)}</textarea></div><div class="field"><label>Status</label><select name="status">${['Pending','Approved','Rejected'].map(x=>`<option ${r.status===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Review date</label><input type="date" name="review_date" value="${esc((r.review_date||'').slice(0,10))}"></div><div class="field full"><label>Replace photo (optional)</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></div></div><div class="form-actions"><a href="/admin/reviews" class="btn ghost" data-link>Back to reviews</a><button class="btn" type="submit">Save changes</button></div></form><div class="form-actions" style="justify-content:flex-start"><button class="btn secondary" data-action="review-status" data-id="${r.id}" data-status="Approved">Approve</button><button class="btn ghost" data-action="review-status" data-id="${r.id}" data-status="Rejected">Reject</button></div></section>`);
-    if(r.photo?.fileKey) setTimeout(async()=>{const el=$('#review-record-photo'); if(el) el.src=await fileURL(r.photo.fileKey);},0);
+    const html=adminShell(`${adminHead('Review details','Review customer feedback and choose whether to publish it.',`<button class="btn danger" data-action="delete-review" data-id="${r.id}">Delete</button>`)} ${adminDemoBanner()}<section class="settings-section admin-record"><div class="eyebrow">${esc(r.status)} · ${esc(niceDate(r.review_date))}</div><h2 style="font:500 2.2rem var(--font-display)">${esc(r.name)}</h2><p class="stars">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</p><blockquote style="margin:10px 0 25px;font:400 1.5rem/1.35 var(--font-display)">“${esc(r.feedback)}”</blockquote>${(r.photo && r.photo.fileKey)?'<img id="review-record-photo" class="record-preview" alt="Customer review photo">':''}<form data-form="save-review" data-id="${r.id}"><div class="form-grid"><div class="field"><label>Customer name</label><input name="name" value="${esc(r.name)}" required></div><div class="field"><label>Rating</label><select name="rating">${[5,4,3,2,1].map(n=>`<option value="${n}" ${r.rating===n?'selected':''}>${n} / 5</option>`).join('')}</select></div><div class="field full"><label>Feedback</label><textarea name="feedback" required>${esc(r.feedback)}</textarea></div><div class="field"><label>Status</label><select name="status">${['Pending','Approved','Rejected'].map(x=>`<option ${r.status===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Review date</label><input type="date" name="review_date" value="${esc((r.review_date||'').slice(0,10))}"></div><div class="field full"><label>Replace photo (optional)</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></div></div><div class="form-actions"><a href="/admin/reviews" class="btn ghost" data-link>Back to reviews</a><button class="btn" type="submit">Save changes</button></div></form><div class="form-actions" style="justify-content:flex-start"><button class="btn secondary" data-action="review-status" data-id="${r.id}" data-status="Approved">Approve</button><button class="btn ghost" data-action="review-status" data-id="${r.id}" data-status="Rejected">Reject</button></div></section>`);
+    if((r.photo && r.photo.fileKey)) setTimeout(async()=>{const el=$('#review-record-photo'); if(el) el.src=await fileURL(r.photo.fileKey);},0);
     return html;
   }
   function adminPage() {
@@ -277,7 +277,7 @@
     if (!d.open) d.showModal();
     return d;
   }
-  function closeDialog() { const d=$('#app-dialog'); if(d?.open) d.close(); }
+  function closeDialog() { const d=$('#app-dialog'); if(d && d.open) d.close(); }
   function reviewDialog() {
     state.reviewRating=5;
     openDialog('Share your experience', `<form data-form="public-review"><div class="form-grid"><div class="field full"><label>Your name</label><input name="name" required maxlength="80" placeholder="Your name"></div><div class="field full"><label>Your rating</label><div class="star-picker" role="group" aria-label="Choose a rating">${[1,2,3,4,5].map(n=>`<button type="button" data-action="set-rating" data-rating="${n}" class="${n<=5?'selected':''}" aria-label="${n} stars">★</button>`).join('')}</div><input type="hidden" name="rating" value="5"></div><div class="field full"><label>Your feedback</label><textarea name="feedback" required maxlength="1200" placeholder="Tell us about your experience…"></textarea></div><div class="field full"><label>Photo (optional)</label><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><span class="field-hint">Optional JPG, PNG or WEBP image.</span></div></div><div class="form-actions"><button class="btn ghost" type="button" data-action="close-dialog">Cancel</button><button class="btn" type="submit">Submit review</button></div></form>`);
@@ -325,7 +325,7 @@
   function getFormData(form) { return Object.fromEntries(new FormData(form).entries()); }
   function validateImage(file) { return ['image/jpeg','image/png','image/webp'].includes(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name); }
   function validateGallery(file) { return validateImage(file) || ['video/mp4','video/quicktime'].includes(file.type) || /\.(mp4|mov)$/i.test(file.name); }
-  async function removeMediaReference(media) { if(media?.fileKey) await deleteFile(media.fileKey); }
+  async function removeMediaReference(media) { if(media && media.fileKey) await deleteFile(media.fileKey); }
 
   async function handleSubmit(event) {
     const form=event.target.closest('form[data-form]'); if(!form) return;
@@ -344,14 +344,14 @@
         toast('Administrator account created. Welcome to the studio admin.'); navigate('/admin');
       }
       if(type==='public-review') {
-        const photo=form.elements.photo?.files?.[0]; if(photo && !validateImage(photo)) return toast('Please choose a JPG, PNG or WEBP photo.','error');
+        const photo=(form.elements.photo && form.elements.photo.files && form.elements.photo.files[0]); if(photo && !validateImage(photo)) return toast('Please choose a JPG, PNG or WEBP photo.','error');
         if(!val('name')||!val('feedback')) return toast('Please complete your name and feedback.','error');
         await api('/api/public/reviews', { method: 'POST', body: new FormData(form) });
         closeDialog(); toast('Thank you for sharing your experience. Your review will appear after approval.');
         state.db = await api('/api/state'); render();
       }
       if(type==='admin-create-review') {
-        const photo=form.elements.photo?.files?.[0]; if(photo && !validateImage(photo)) return toast('Please choose a JPG, PNG or WEBP photo.','error');
+        const photo=(form.elements.photo && form.elements.photo.files && form.elements.photo.files[0]); if(photo && !validateImage(photo)) return toast('Please choose a JPG, PNG or WEBP photo.','error');
         if(!val('name')||!val('feedback')) return toast('Please complete the customer name and feedback.','error');
         const photoRecord=photo?await fileRecord(photo):null;
         state.db.reviews.push({ id:uid(), name:val('name'), rating:Math.min(5,Math.max(1,Number(val('rating')||5))), feedback:val('feedback'), photo:photoRecord, status:val('status')||'Pending', review_date:nowISO(), created_at:nowISO(), updated_at:nowISO() });
@@ -379,7 +379,7 @@
         const s=settings(); const profile=form.elements.profile_photo.files[0]; const logo=form.elements.logo.files[0];
         if(profile && !validateImage(profile)) return toast('Profile photo must be JPG, PNG or WEBP.','error');
         if(logo && !validateImage(logo)) return toast('Logo must be JPG, PNG or WEBP.','error');
-        const oldProfile=s.profile_photo?.fileKey, oldLogo=s.logo?.fileKey;
+        const oldProfile=(s.profile_photo && s.profile_photo.fileKey), oldLogo=(s.logo && s.logo.fileKey);
         const profileRec=profile?await fileRecord(profile):s.profile_photo; const logoRec=logo?await fileRecord(logo):s.logo;
         Object.assign(s,{name:val('name'),introduction:val('introduction'),experience:val('experience'),years_experience:val('years_experience')===''?null:Number(val('years_experience')),courses:val('courses'),academy:val('academy'),qualifications:val('qualifications'),email:val('email'),phone:val('phone'),instagram:val('instagram'),whatsapp:val('whatsapp'),profile_photo:form.elements.remove_profile_photo.checked?null:profileRec,logo:form.elements.remove_logo.checked?null:logoRec,updated_at:nowISO()});
         await persist();
@@ -416,7 +416,7 @@
         const photo=form.elements.photo.files[0]; if(photo && !validateImage(photo)) return toast('Photo must be JPG, PNG or WEBP.','error');
         const old=r.photo; if(photo) r.photo=await fileRecord(photo);
         Object.assign(r,{name:val('name'),rating:Number(val('rating')),feedback:val('feedback'),status:val('status'),review_date:val('review_date')?new Date(val('review_date')+'T12:00:00').toISOString():r.review_date,updated_at:nowISO()});
-        await persist(); if(photo && old?.fileKey) await deleteFile(old.fileKey); toast('Review updated.'); render();
+        await persist(); if(photo && (old && old.fileKey)) await deleteFile(old.fileKey); toast('Review updated.'); render();
       }
     } catch(err) { console.error(err); toast(err.message || 'The change could not be saved. Please try again.','error'); }
   }
@@ -455,7 +455,7 @@
   }
   async function showLightbox() {
     const item=state.lightboxItems[state.lightboxIndex]; if(!item) return;
-    const url=await fileURL(item.media?.fileKey);
+    const url=await fileURL((item.media && item.media.fileKey));
     const media=item.media_type==='Video'?`<video src="${url}" controls autoplay playsinline></video>`:`<img src="${url}" alt="${esc(item.name)}">`;
     openDialog(esc(item.name||'Portfolio'),`<div class="lightbox-stage"><button class="lightbox-nav prev" data-action="lightbox-prev" aria-label="Previous">‹</button>${media}<button class="lightbox-nav next" data-action="lightbox-next" aria-label="Next">›</button></div><div class="lightbox-caption"><span>${state.lightboxIndex+1} / ${state.lightboxItems.length} · ${esc(categoryName(item.category_id))}</span><p>${esc(item.description||'')}</p></div>`,'lightbox');
   }
@@ -469,7 +469,7 @@
 
   function onKeyDown(event) {
     if(event.key==='Escape') { state.mobileNav=false; state.adminSidebar=false; }
-    if($('#app-dialog')?.open && state.lightboxItems.length && $('#app-dialog').classList.contains('lightbox')) {
+    if(($('#app-dialog') && $('#app-dialog').open) && state.lightboxItems.length && $('#app-dialog').classList.contains('lightbox')) {
       if(event.key==='ArrowLeft') { event.preventDefault(); handleClick({target:Object.assign(document.createElement('button'),{dataset:{action:'lightbox-prev'}})}); }
       if(event.key==='ArrowRight') { event.preventDefault(); handleClick({target:Object.assign(document.createElement('button'),{dataset:{action:'lightbox-next'}})}); }
     }
