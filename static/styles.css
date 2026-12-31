@@ -344,7 +344,7 @@ dialog::backdrop { background: rgba(29, 21, 24, .55); backdrop-filter: blur(3px)
   .lightbox-stage { padding: 0 48px; }
   .lightbox-stage img, .lightbox-stage video { max-height: 58vh; }
   .admin-layout { display: block; }
-  .admin-sidebar { position: fixed; left: 0; top: 0; bottom: 0; height: 100dvh; width: min(290px, 85vw); transform: translateX(-105%); transition: transform .25s; box-shadow: none; }
+  .admin-sidebar { position: fixed; left: 0; top: 0; bottom: 0; height: 100vh; height: 100dvh; width: min(290px, 85vw); transform: translateX(-105%); transition: transform .25s; box-shadow: none; }
   .admin-sidebar.open { transform: translateX(0); box-shadow: var(--shadow); }
   .mobile-overlay.show { display: block; position: fixed; inset: 0; z-index: 45; background: rgba(25,18,20,.45); }
   .admin-topbar { height: 66px; padding: 0 17px; }
