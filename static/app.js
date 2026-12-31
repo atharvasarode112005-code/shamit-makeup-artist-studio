@@ -1,3 +1,21 @@
+/* Small compatibility helpers for older mobile browsers. */
+(function () {
+  if (!Object.fromEntries) {
+    Object.fromEntries = function (entries) {
+      var result = {};
+      for (var pair of entries) result[pair[0]] = pair[1];
+      return result;
+    };
+  }
+  if (!window.CSS) window.CSS = {};
+  if (!window.CSS.escape) {
+    window.CSS.escape = function (value) {
+      return String(value).replace(/[^a-zA-Z0-9_-]/g, function (character) {
+        return '\\' + character;
+      });
+    };
+  }
+}());
 /* Shamit Makeup Artist — Python + SQLite persistence, authenticated admin and original local media. */
 (() => {
   'use strict';
@@ -10,7 +28,7 @@
   const state = { db: null, authenticated: false, route: '/', theme: safeStorageGet('mas_theme', 'light') || 'light', mobileNav: false, adminSidebar: false, workFilter: 'all', reviewRating: 5, pagination: {}, lightboxItems: [], lightboxIndex: 0, blobUrls: new Map(), pendingUploads: [] };
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  const uid = () => (window.crypto && window.crypto.randomUUID ? window.crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`);
   const nowISO = () => new Date().toISOString();
   const esc = (v = '') => String(v != null ? v : '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const has = v => v !== null && v !== undefined && String(v).trim() !== '';
@@ -274,7 +292,7 @@
     let d = $('#app-dialog'); if (!d) { d = document.createElement('dialog'); d.id='app-dialog'; document.body.appendChild(d); }
     d.className = className;
     d.innerHTML = `<div class="dialog-head"><h2>${title}</h2><button class="icon-btn" type="button" data-action="close-dialog" aria-label="Close dialog">×</button></div><div class="dialog-body">${body}</div>`;
-    if (!d.open) d.showModal();
+    if (!d.open) { if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', ''); }
     return d;
   }
   function closeDialog() { const d=$('#app-dialog'); if(d && d.open) d.close(); }
