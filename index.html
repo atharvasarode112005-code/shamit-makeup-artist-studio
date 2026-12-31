@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/styles.css?v=4" />
+  <link rel="stylesheet" href="/static/styles.css?v=5" />
 </head>
 <body>
   <div id="app"><div class="boot-screen"><span class="brand-mark">S</span><p>Preparing Shamit’s studio…</p></div></div>
@@ -25,6 +25,6 @@
       if (p) p.textContent = 'Studio startup error: ' + (event.reason && event.reason.message || event.reason || 'unknown promise error');
     });
   </script>
-  <script src="/static/app.js?v=5" defer onerror="document.querySelector('#app .boot-screen p').textContent='Could not load studio script. Please refresh.'"></script>
+  <script src="/static/app.js?v=6" defer onerror="document.querySelector('#app .boot-screen p').textContent='Could not load studio script. Please refresh.'"></script>
 </body>
 </html>
