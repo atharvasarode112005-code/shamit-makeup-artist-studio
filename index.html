@@ -14,6 +14,17 @@
 <body>
   <div id="app"><div class="boot-screen"><span class="brand-mark">S</span><p>Preparing Shamit’s studio…</p></div></div>
   <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <script src="/static/app.js?v=4" defer></script>
+  <script>
+    // Install diagnostics before the deferred application bundle executes.
+    window.addEventListener('error', function (event) {
+      var p = document.querySelector('#app .boot-screen p');
+      if (p) p.textContent = 'Studio script error: ' + (event.message || 'unknown browser error');
+    });
+    window.addEventListener('unhandledrejection', function (event) {
+      var p = document.querySelector('#app .boot-screen p');
+      if (p) p.textContent = 'Studio startup error: ' + (event.reason && event.reason.message || event.reason || 'unknown promise error');
+    });
+  </script>
+  <script src="/static/app.js?v=5" defer onerror="document.querySelector('#app .boot-screen p').textContent='Could not load studio script. Please refresh.'"></script>
 </body>
 </html>
