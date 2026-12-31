@@ -55,13 +55,19 @@
     return data;
   }
   async function loadState() {
+    const app = $('#app');
+    const showBoot = message => { const p = app?.querySelector('.boot-screen p'); if (p) p.textContent = message; };
+    showBoot('Connecting to Shamit’s studio…');
     const me = await api('/api/auth/me');
     state.authenticated = !!me.authenticated;
+    showBoot('Loading studio information…');
     state.db = await api(state.authenticated ? '/api/admin/state' : '/api/state');
+    if (!state.db || typeof state.db !== 'object') throw new Error('The studio server returned an invalid response.');
     if (!state.db.business_settings?.length) state.db.business_settings = defaultState().business_settings;
     for (const key of ['business_settings','services','gallery_categories','gallery','reviews']) {
       if (!Array.isArray(state.db[key])) state.db[key] = [];
     }
+    showBoot('Preparing the portfolio…');
   }
   async function persist() {
     if (!state.authenticated) throw new Error('Please sign in before changing studio records.');
@@ -476,6 +482,11 @@
   document.addEventListener('input',event=>{ if(event.target.matches('[data-search]')) handleChange(event); });
   document.addEventListener('keydown',onKeyDown);
 
+  window.addEventListener('error', event => {
+    console.error('Studio startup error:', event.error || event.message);
+    const app=$('#app');
+    if (app && app.querySelector('.boot-screen')) app.innerHTML = `<main class="container"><div class="empty-state"><h3>Studio could not start</h3><p>${esc(event.message || 'A JavaScript error occurred while starting the studio.')}</p><button class="btn" onclick="location.reload()">Retry</button></div></main>`;
+  });
   state.route=currentPath();
   loadState().then(() => {
     if (state.route.startsWith('/admin') && state.route !== '/admin/login' && !isAuthed()) state.route='/admin/login';
@@ -483,8 +494,8 @@
     history.replaceState({}, '', state.route);
     render();
   }).catch(err => {
-    console.error(err);
+    console.error('Studio startup failed:', err);
     const app=$('#app');
-    if (app) app.innerHTML = `<main class="container"><div class="empty-state"><h3>Could not connect to the studio database</h3><p>${esc(err.message || 'Please restart the app and try again.')}</p><button class="btn" onclick="location.reload()">Retry</button></div></main>`;
+    if (app) app.innerHTML = `<main class="container"><div class="empty-state"><h3>Studio could not finish loading</h3><p>${esc(err.message || 'Please restart the app and try again.')}</p><button class="btn" onclick="location.reload()">Retry</button></div></main>`;
   });
 })();
