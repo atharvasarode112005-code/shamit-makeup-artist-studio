@@ -598,6 +598,27 @@ class StudioHandler(BaseHTTPRequestHandler):
             body = self._body()
         except ValueError as exc:
             self._json(413, {"error": str(exc)}); return
+        if path == "/api/auth/setup":
+            # One-time administrator bootstrap; refuses to run after the first admin.
+            data = json.loads(body.decode("utf-8") or "{}") if body else {}
+            setup_secret = os.environ.get("ADMIN_SETUP_TOKEN", "")
+            supplied_secret = str(data.get("setup_token", ""))
+            if len(setup_secret) < 32 or not hmac.compare_digest(supplied_secret, setup_secret):
+                self._json(403, {"error": "Invalid or missing setup token."}); return
+            email = str(data.get("email", "")).strip().lower()
+            password = str(data.get("password", ""))
+            if not email or "@" not in email or len(password) < 12:
+                self._json(400, {"error": "Enter a valid email and a password of at least 12 characters."}); return
+            con = db_conn()
+            try:
+                if con.execute("SELECT 1 FROM admin_users LIMIT 1").fetchone() is not None:
+                    self._json(409, {"error": "An administrator already exists. Setup is disabled."}); return
+                con.execute("INSERT INTO admin_users(email,password_hash,display_name,created_at) VALUES(?,?,?,?)",
+                    (email, hash_password(password), "Studio Admin", now_iso()))
+                con.commit()
+            finally:
+                con.close()
+            self._json(201, {"ok": True, "message": "Administrator created. Remove ADMIN_SETUP_TOKEN from Vercel now."}); return
         if path == "/api/auth/login":
             data = json.loads(body.decode("utf-8") or "{}") if body else {}
             email = str(data.get("email", "")).strip().lower()
